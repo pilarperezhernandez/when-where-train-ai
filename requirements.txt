@@ -1,0 +1,8 @@
+pandas
+numpy
+matplotlib
+pyomo
+highspy
+entsoe-py
+requests
+jupyter

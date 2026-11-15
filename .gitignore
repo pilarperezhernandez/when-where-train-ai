@@ -1,0 +1,10 @@
+# No subir nunca
+token.txt
+datos/brutos/
+
+# Archivos temporales
+.ipynb_checkpoints/
+__pycache__/
+*.tar.gz
+.DS_Store
+~$*
