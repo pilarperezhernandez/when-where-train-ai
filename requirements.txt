@@ -6,3 +6,4 @@ highspy
 entsoe-py
 requests
 jupyter
+openpyxl
