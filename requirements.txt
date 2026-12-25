@@ -1,8 +1,10 @@
 pandas
 numpy
-matplotlib
 pyomo
 highspy
+
+# Only for the notebooks
+matplotlib
 entsoe-py
 requests
 jupyter

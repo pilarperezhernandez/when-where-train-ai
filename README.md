@@ -1,43 +1,89 @@
-# ¿Cuándo y dónde entrenar la IA?
+# When and where to train AI
 
-Proyecto de modelado de Optimización y Simulación (3ºB iMAT, ICAI, 2026-27).
-Lola Mancebo Olivares, Pilar Pérez Hernández y Sofía Sánchez Guillán.
+An optimisation model that decides **in which data centre and at what hour** each AI training job should run, to spend less on electricity and emit less CO2 without missing deadlines.
 
-Una empresa entrena modelos de IA en cuatro centros de datos (Madrid, Dublín, Estocolmo y Fráncfort). El modelo decide en qué centro y a qué hora empieza cada trabajo para gastar menos en luz y emitir menos CO2, respetando plazos, GPUs y potencia de cada centro.
+Final project for **Optimisation and Simulation**, 3rd year of the Degree in Mathematical Engineering and Artificial Intelligence (iMAT), Universidad Pontificia Comillas ICAI, 2026-2027.
 
-## Estructura
+## The problem
 
-| Archivo | Qué hace | Quién |
-| --- | --- | --- |
-| 01_datos_electricidad.ipynb | Precios y CO2 por hora (ENTSO-E) y precio de los derechos de emisión (EEX) | Lola |
-| 02_datos_trabajos.ipynb | Trabajos (traza de Alibaba), temperaturas, PUE y supuestos de los centros | Sofía |
-| 03_modelo.ipynb | Modelo en Pyomo: ejemplo pequeño y semana completa | Pilar |
-| modelo.py | Funciones cargar_datos(), resolver() y comprobar() | Pilar |
-| caso_base.py | Función caso_base(): lanzar cada trabajo al llegar en el centro con más GPUs libres | Sofía |
-| 04_caso_base.ipynb | Caso base en las dos semanas | Sofía |
-| 05_barrido_co2.ipynb | Barrido del precio interno del CO2 y topes de CO2 | Lola |
-| 06_sensibilidades.ipynb | Sensibilidades | Lola |
-| datos/procesados/ | CSV que usa el modelo (formato en FORMATO_CSV.md) | |
-| figuras/ | Figuras del informe | |
+A company trains AI models in four data centres: Madrid, Dublin, Stockholm and Frankfurt. Today it launches every job as soon as it arrives, in the centre with most free GPUs. But electricity does not cost or pollute the same in every country and at every hour, and many jobs could wait.
 
-## Instalación
+The model plans one week with 200 jobs. It respects each job's deadline, the GPUs and contracted power of each centre, and the jobs whose data cannot leave Spain.
 
-```
+## Results
+
+Two weeks of 2025, with CO2 valued at about its market price (0.08 €/kg):
+
+| | Baseline (winter / summer) | Model (winter / summer) | Change |
+|---|---:|---:|---:|
+| Electricity (€) | 116.4 / 76.3 | 89.2 / 54.8 | −23% / −28% |
+| CO2 (kg) | 208.8 / 202.9 | 138.2 / 142.3 | −34% / −30% |
+| Late jobs | 19 / 24 | 0 / 0 | |
+
+The solver stops at a 0.5% gap, so repeating a run can change the CO2 by about 1 kg. Total energy is practically the same. The saving comes from using it in Stockholm and in Madrid's sunny hours.
+
+![GPUs in use in each centre and hour, winter week](figuras/03_uso_gpus_invierno.png)
+
+**How much does polluting less cost?** Raising the internal CO2 price λ moves more load to clean hours. Avoiding CO2 is cheaper than buying an emission allowance up to λ = 0.2 €/kg in winter and λ = 0.1 €/kg in summer.
+
+![Electricity cost against CO2 for each value of λ](figuras/frontera_coste_co2.png)
+
+The figures come from the original report and are labelled in Spanish.
+
+## The model
+
+A mixed-integer linear program (MIP), indexed by time and written in Pyomo.
+
+- **Decision:** `x[j, c, t] = 1` if job *j* starts in centre *c* at hour *t*. It is the only binary variable.
+- **Objective:** minimise electricity cost + λ · CO2.
+- **Constraints:** one centre and one start per job, release times, deadlines, uninterrupted execution, GPUs and power per centre and hour.
+
+Only feasible starts are created, which leaves 16,392 binary variables out of 134,400 possible. HiGHS solves each week in a few minutes, to a gap of 0.5%.
+
+Every solution is checked by a separate function, `comprobar()`, that recomputes cost, emissions and constraints without using the model. The baseline goes through the same function.
+
+## Run it
+
+```bash
 pip install -r requirements.txt
+python run_demo.py
 ```
 
-El solver es HiGHS (paquete highspy), que se instala con lo anterior.
+The demo uses **synthetic data** and takes about a minute. It shows that the code works, but it does not reproduce the results above.
 
-## Cómo reproducir los resultados
+| File | Contents |
+|---|---|
+| `01_datos_electricidad.ipynb` | Hourly prices and CO2 per kWh (ENTSO-E), CO2 allowance price (EEX) |
+| `02_datos_trabajos.ipynb` | Jobs from the Alibaba trace, temperatures, cooling and assumptions |
+| `03_modelo.ipynb` | The model step by step on a small example, then the full weeks |
+| `04_caso_base.ipynb` | Baseline results |
+| `05_barrido_co2.ipynb` | Results for each CO2 price λ and for CO2 caps |
+| `06_sensibilidades.ipynb` | Sensitivity analysis |
+| `modelo.py` | Loads the data, builds and solves the model, checks solutions |
+| `caso_base.py` | Baseline: launch each job on arrival |
+| `make_demo_data.py` | Creates the synthetic data |
+| `run_demo.py` | Compares baseline and model on the synthetic data |
+| `FORMATO_CSV.md` | Format of the data files |
+| `figuras/` | Charts made by the notebooks |
 
-Los CSV de `datos/procesados/` ya están en el repositorio, así que basta con ejecutar en orden los notebooks 03, 04, 05 y 06 (Restart & Run All). Cada resolución del modelo tarda unos minutos (límite de 5 por resolución): el 05 hace 18 y el 06, 13.
+The notebooks and code comments are in Spanish. The notebooks keep their original outputs, except the price tables and charts in notebook 01. To run them again you need the real data: a free ENTSO-E token in `token.txt`, and the Alibaba trace and the EEX report in `datos/brutos/`. Notebooks 01 and 02 then create the files that the others read.
 
-El solver para con un gap del 0,5 %, así que al repetir una resolución la luz y el CO2 pueden variar en décimas.
+## Data
 
-Los notebooks 01 y 02 generan esos CSV desde los datos originales, que no están en el repositorio por su tamaño (carpeta `datos/brutos/`): la traza cluster-trace-gpu-v2020 de Alibaba, el Excel de subastas de EEX y, para descargar los datos de ENTSO-E, un token en un archivo `token.txt` en esta carpeta, que no se sube.
+The real data are not included, because the sources have different terms of use.
 
-## Normas
+- **Electricity prices and generation:** [ENTSO-E Transparency Platform](https://transparency.entsoe.eu). The CO2 per kWh is our own calculation from the generation mix and published emission factors.
+- **Jobs:** 200 sampled from [Alibaba's cluster-trace-gpu-v2020](https://github.com/alibaba/clusterdata/tree/master/cluster-trace-gpu-v2020), described in Weng et al., *MLaaS in the Wild*, NSDI '22.
+- **Temperatures:** [Weather data by Open-Meteo.com](https://open-meteo.com) (CC BY 4.0).
+- **CO2 allowance price:** EEX auction report.
 
-- Cada una edita solo sus notebooks.
-- Antes de trabajar: Pull. Al terminar: Commit y Push.
-- Antes de dar un notebook por terminado: Restart & Run All sin errores.
+## Limitations
+
+- The company is fictional: its GPUs, power, deadlines and share of Spain-only jobs are our assumptions.
+- The model knows the prices of the whole week. In practice, day-ahead prices are published the day before, so the plan would have to be updated daily.
+- Only two weeks are studied, and prices exclude grid charges and taxes.
+- With less capacity or tighter deadlines, some scenarios have no solution. Without Stockholm, the electricity saving falls from 23% to 14%.
+
+## Authors
+
+Lola Mancebo Olivares, Pilar Pérez Hernández and Sofía Sánchez Guillán.

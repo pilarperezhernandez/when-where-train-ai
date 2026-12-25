@@ -7,7 +7,7 @@ Normas para todos los archivos:
 - semana: `invierno` (3-9 feb 2025) o `verano` (7-13 jul 2025).
 - centro: `Madrid`, `Dublin`, `Estocolmo`, `Francfort` (sin tildes, siempre igual).
 
-## precios.csv (Lola)
+## precios.csv
 
 | columna | tipo | unidad |
 | --- | --- | --- |
@@ -16,7 +16,7 @@ Normas para todos los archivos:
 | t | entero 1-168 | |
 | pi | real | €/kWh |
 
-## co2.csv (Lola)
+## co2.csv
 
 | columna | tipo | unidad |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ Normas para todos los archivos:
 | t | entero 1-168 | |
 | k | real | kg CO2/kWh |
 
-## temperatura.csv (Sofía)
+## temperatura.csv
 
 | columna | tipo | unidad |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ Normas para todos los archivos:
 | temp | real | °C |
 | PUE | real | adimensional (1,1 a 1,5) |
 
-## centros.csv (Sofía)
+## centros.csv
 
 | columna | tipo | unidad |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ Normas para todos los archivos:
 | velocidad | real | relativa (A100 = 1) |
 | E | real | kWh por hora |
 
-## trabajos.csv (Sofía)
+## trabajos.csv
 
 | columna | tipo | unidad |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ Normas para todos los archivos:
 | clase_plazo | texto | urgente, normal o flexible |
 | solo_madrid | 0/1 | 1 si sus datos no pueden salir de España |
 
-## duraciones.csv (Sofía)
+## duraciones.csv
 
 | columna | tipo | unidad |
 | --- | --- | --- |
